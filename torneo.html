@@ -11,13 +11,13 @@
   <div class="header">
     <div class="brand">TREINA</div>
     <div class="brand-sub">PADEL</div>
-    <p>Inscripción · Torneo de Pádel Damas D8/9</p>
+    <p id="header-sub">Inscripción · Torneo de Pádel Damas D8/9</p>
   </div>
 
   <div class="wrap">
     <div class="card">
       <div id="contenido">
-        <p class="intro">
+        <p class="intro" id="intro">
           ¡Bienvenidas a TREINA! Completá los datos del equipo, leé el compromiso de
           participación y aceptalo para enviar la inscripción.
         </p>
@@ -29,7 +29,7 @@
         <input type="text" id="integrante1" placeholder="Integrante 1 · Nombre y apellido" autocomplete="name" maxlength="80" />
         <input type="text" id="integrante2" placeholder="Integrante 2 · Nombre y apellido" maxlength="80" style="margin-top: -6px;" />
         <input type="text" id="integrante3" placeholder="Integrante 3 (opcional) · Nombre y apellido" maxlength="80" style="margin-top: -6px;" />
-        <p class="hint">Los equipos pueden ser de dos o tres jugadoras.</p>
+        <p class="hint" id="hint-equipo">Los equipos pueden ser de dos o tres jugadoras.</p>
 
         <label class="field-label" for="celular">Celular de contacto (WhatsApp)</label>
         <input type="tel" id="celular" placeholder="Ej: 11 2233 4455" autocomplete="tel" maxlength="30" />
@@ -71,7 +71,7 @@
         <h3 class="sub-title">Conformidad</h3>
         <label class="check-row" for="acepto">
           <input type="checkbox" id="acepto" />
-          <span>Las integrantes manifiestan conocer y aceptar las condiciones de participación detalladas en este compromiso.</span>
+          <span id="conformidad-texto">Las integrantes manifiestan conocer y aceptar las condiciones de participación detalladas en este compromiso.</span>
         </label>
 
         <label class="field-label" for="aclaracion">Aclaración</label>
@@ -101,9 +101,55 @@
     var SUPA_URL = window.APP_CONFIG.SUPA_URL;
     var SUPA_KEY = window.APP_CONFIG.SUPA_KEY;
 
+    // ¿Para qué torneo es este link? torneo.html a secas es el de Damas D8/9
+    // (el de siempre, no cambia nada). torneo.html?t=c7 es el de Caballeros C7
+    // de noviembre. `crm` es el nombre EXACTO de la edición en el CRM
+    // (pestaña Torneos): se manda como campo `torneo` para que cada inscripción
+    // caiga en su torneo. En D8 no se manda (la base ya lo toma como "D8 Octubre"
+    // por defecto), así ese formulario sigue andando igual que antes.
+    var TORNEOS = {
+      d8: { crm: null, nombre: "Torneo de Pádel Damas D8/9", version: "Damas D8/9 · v1" },
+      c7: { crm: "C7 Noviembre", nombre: "Torneo de Pádel Caballeros C7", version: "Caballeros C7 · v1" }
+    };
+    var tParam = (new URLSearchParams(window.location.search).get("t") || "").toLowerCase();
+    var TORNEO = TORNEOS[tParam] || TORNEOS.d8;
+
     // Si se cambia el texto del compromiso, subir este número: queda guardado
     // en cada inscripción para saber qué versión aceptó cada equipo.
-    var COMPROMISO_VERSION = "Damas D8/9 · v1";
+    var COMPROMISO_VERSION = TORNEO.version;
+
+    if (TORNEO === TORNEOS.c7) {
+      document.title = "TREINA PADEL — Inscripción al Torneo C7";
+      document.getElementById("header-sub").textContent = "Inscripción · " + TORNEO.nombre;
+      document.getElementById("intro").textContent = "¡Bienvenidos a TREINA! Completá los datos del equipo, leé el compromiso de participación y aceptalo para enviar la inscripción.";
+      document.getElementById("hint-equipo").textContent = "Los equipos pueden ser de dos o tres jugadores.";
+      document.getElementById("equipo").placeholder = "Ej: Los Cracks";
+      document.getElementById("conformidad-texto").textContent = "Los integrantes manifiestan conocer y aceptar las condiciones de participación detalladas en este compromiso.";
+      document.getElementById("compromiso").innerHTML = ""
+        + "<h3>Compromiso de participación</h3>"
+        + "<h4>" + TORNEO.nombre + "</h4>"
+        + "<p>¡Bienvenidos a TREINA!</p>"
+        + "<p>Nos alegra mucho que formen parte de este torneo. Queremos que sea una experiencia en la que puedan competir, disfrutar, conocer nuevos compañeros y, sobre todo, compartir la pasión por el pádel.</p>"
+        + "<p>El presente compromiso tiene como objetivo establecer algunas pautas básicas para que el torneo se desarrolle de la mejor manera, cuidando la organización, el tiempo y las ganas de jugar de todos los participantes.</p>"
+        + "<h4>1. Compromiso de participación</h4>"
+        + "<p>Al inscribirse y abonar el valor correspondiente, cada equipo asume el compromiso de participar y presentarse a los partidos programados, respetando la organización y el desarrollo del torneo.</p>"
+        + "<p>La inscripción representa no solo un lugar en la competencia, sino también el compromiso con los demás jugadores, para que todos puedan disfrutar de los encuentros previstos.</p>"
+        + "<h4>2. Integración de los equipos y continuidad de juego</h4>"
+        + "<p>Los equipos podrán estar conformados por dos o tres jugadores. Esta posibilidad busca brindar mayor flexibilidad ante cualquier imprevisto y facilitar que los partidos puedan disputarse con normalidad.</p>"
+        + "<p>Por eso, les pedimos que, en la medida de lo posible, se organicen con anticipación y contemplen alternativas ante eventuales ausencias, procurando que el equipo pueda presentarse y que ninguno se quede sin jugar por falta de compañeros.</p>"
+        + "<p>El objetivo es que todos puedan completar sus partidos y que el compromiso asumido al inscribirse se mantenga durante todo el torneo.</p>"
+        + "<h4>3. Partidos de las instancias finales</h4>"
+        + "<p>La inscripción incluye los tres partidos garantizados correspondientes a la fase de zonas.</p>"
+        + "<p>En caso de clasificar a las instancias eliminatorias —cuartos de final, semifinal y/o final—, cada partido tendrá un costo adicional de $50.000 por equipo, que deberá abonarse para disputar el encuentro correspondiente.</p>"
+        + "<h4>4. Compromiso con el torneo y con los demás jugadores</h4>"
+        + "<p>Entendemos que pueden surgir imprevistos, pero les pedimos responsabilidad, comunicación y buena predisposición ante cualquier situación que pueda afectar su participación.</p>"
+        + "<p>El compromiso de cada equipo es fundamental para respetar a los rivales, facilitar la organización y garantizar que todos tengan la oportunidad de jugar y disfrutar de la experiencia.</p>"
+        + "<p>También les pedimos que se presenten 15 minutos antes de la cita prevista. En el lugar contaremos con snacks saludables y bebidas para hidratarse y si quieren venir a pasar el día con nosotros.</p>"
+        + "<h4>Nuestro espíritu TREINA</h4>"
+        + "<p>Más allá de los resultados, queremos construir algo que vaya más allá de un torneo: una comunidad de jugadores que compartan el deporte, se diviertan, compitan sanamente y tengan ganas de volver a encontrarse en la cancha.</p>"
+        + "<p>Estamos muy contentos de recibirlos, tenemos muchas ganas de verlos jugar y esperamos que esta sea la primera de muchas experiencias compartidas.</p>"
+        + "<p>¡Gracias por confiar en TREINA y ser parte de esta propuesta!</p>";
+    }
 
     var hoy = new Date();
     document.getElementById("fecha").textContent = hoy.toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" });
@@ -132,7 +178,7 @@
       if (!document.getElementById("acepto").checked) { mostrarError("Para inscribirse hay que aceptar el compromiso de participación."); return null; }
       if (!aclaracion) { mostrarError("Poné la aclaración: nombre y apellido de quien completa la inscripción."); return null; }
 
-      var mensaje = "Hola! Quiero inscribir a mi equipo en el Torneo de Padel Damas D8/9.\n"
+      var mensaje = "Hola! Quiero inscribir a mi equipo en el " + TORNEO.nombre.replace("á", "a") + ".\n"
         + "Equipo: " + equipo + "\n"
         + "Integrantes: " + integrantes.join(", ") + "\n"
         + "Celular: " + celular + "\n"
@@ -175,6 +221,15 @@
       var boton = document.getElementById("enviar");
       boton.disabled = true;
       boton.textContent = "Enviando…";
+      var cuerpo = {
+        equipo: datos.equipo,
+        integrantes: datos.integrantes,
+        celular: datos.celular,
+        aclaracion: datos.aclaracion,
+        acepto_compromiso: true,
+        compromiso_version: COMPROMISO_VERSION
+      };
+      if (TORNEO.crm) cuerpo.torneo = TORNEO.crm;
       fetch(SUPA_URL + "/rest/v1/torneo_inscripciones", {
         method: "POST",
         headers: {
@@ -183,14 +238,7 @@
           "Authorization": "Bearer " + SUPA_KEY,
           "Prefer": "return=minimal"
         },
-        body: JSON.stringify({
-          equipo: datos.equipo,
-          integrantes: datos.integrantes,
-          celular: datos.celular,
-          aclaracion: datos.aclaracion,
-          acepto_compromiso: true,
-          compromiso_version: COMPROMISO_VERSION
-        }),
+        body: JSON.stringify(cuerpo),
       }).then(function (res) {
         if (!res.ok) throw new Error("HTTP " + res.status);
         mostrarListo("¡Listo! Recibimos la inscripción de " + datos.equipo + ". Te vamos a contactar al celular que dejaste.");
