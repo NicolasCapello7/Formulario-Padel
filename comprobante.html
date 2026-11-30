@@ -23,7 +23,7 @@
         <div class="upload-box" id="uploadBox">
           <div id="uploadPrompt">
             <div class="icon">📎</div>
-            <div class="label" id="uploadLabel">Tocá para elegir una o más fotos, o un PDF</div>
+            <div class="label" id="uploadLabel">Tocá para elegir una o más fotos, o un PDF — o arrastralos a la pantalla</div>
             <div class="sub">JPG, PNG o PDF, hasta 10 MB cada uno</div>
           </div>
         </div>
@@ -121,16 +121,69 @@
 
     uploadBox.onclick = function () { fileInput.click(); };
 
-    fileInput.onchange = function () {
+    // Compartido por el selector de archivos y por arrastrar-y-soltar.
+    function agregarArchivos(lista) {
       limpiarError();
-      Array.prototype.forEach.call(fileInput.files, function (f) {
+      Array.prototype.forEach.call(lista, function (f) {
         if (f.type.indexOf("image/") !== 0 && f.type !== "application/pdf") { mostrarError("Elegí solo imágenes (foto o captura de pantalla) o un PDF."); return; }
         if (f.size > 10 * 1024 * 1024) { mostrarError("Uno de los archivos pesa demasiado (máximo 10 MB)."); return; }
         archivosElegidos.push(f);
       });
-      fileInput.value = ""; // permite volver a elegir el mismo archivo si se lo saca y se lo quiere sumar de nuevo
       renderPreviews();
+    }
+
+    fileInput.onchange = function () {
+      agregarArchivos(fileInput.files);
+      fileInput.value = ""; // permite volver a elegir el mismo archivo si se lo saca y se lo quiere sumar de nuevo
     };
+
+    // Arrastrar el comprobante desde el explorador/escritorio y soltarlo en
+    // CUALQUIER parte de la pantalla (no solo en la caja). Mientras se arrastra,
+    // se muestra un aviso a pantalla completa y se resalta la caja. Si no, el
+    // navegador abriría el archivo y sacaría al alumno del formulario.
+    function hayArchivos(e) {
+      var t = e.dataTransfer && e.dataTransfer.types;
+      return !!t && Array.prototype.indexOf.call(t, "Files") !== -1;
+    }
+    // Solo se aceptan archivos mientras el formulario está a la vista (no con el
+    // link inválido ni después de enviar).
+    function formularioVisible() {
+      return document.getElementById("contenido").offsetParent !== null;
+    }
+    var avisoSoltar = document.createElement("div");
+    avisoSoltar.className = "drop-overlay";
+    avisoSoltar.innerHTML = '<div class="drop-overlay-box"><div class="icon">📎</div><div>Soltá el comprobante para adjuntarlo</div></div>';
+    document.body.appendChild(avisoSoltar);
+    var arrastrando = 0; // dragenter/dragleave saltan en cada elemento: se cuentan
+    function apagarArrastre() {
+      arrastrando = 0;
+      avisoSoltar.classList.remove("show");
+      uploadBox.classList.remove("dragover");
+    }
+    window.addEventListener("dragenter", function (e) {
+      if (!hayArchivos(e)) return;
+      e.preventDefault();
+      if (!formularioVisible()) return;
+      arrastrando++;
+      avisoSoltar.classList.add("show");
+      uploadBox.classList.add("dragover");
+    });
+    window.addEventListener("dragover", function (e) {
+      if (!hayArchivos(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = formularioVisible() ? "copy" : "none";
+    });
+    window.addEventListener("dragleave", function (e) {
+      if (!hayArchivos(e)) return;
+      arrastrando = Math.max(0, arrastrando - 1);
+      if (arrastrando === 0) apagarArrastre();
+    });
+    window.addEventListener("drop", function (e) {
+      if (!hayArchivos(e)) return;
+      e.preventDefault();
+      apagarArrastre();
+      if (formularioVisible()) agregarArchivos(e.dataTransfer.files);
+    });
 
     function renderPreviews() {
       previewsCont.innerHTML = "";
@@ -168,7 +221,7 @@
         previewsCont.appendChild(item);
       });
       uploadBox.className = archivosElegidos.length > 0 ? "upload-box has-file" : "upload-box";
-      uploadLabel.textContent = archivosElegidos.length > 0 ? "Tocá para agregar otra foto o PDF" : "Tocá para elegir una o más fotos, o un PDF";
+      uploadLabel.textContent = archivosElegidos.length > 0 ? "Tocá o arrastrá para agregar otra foto o PDF" : "Tocá para elegir una o más fotos, o un PDF — o arrastralos a la pantalla";
     }
 
     function mostrarError(msg) {
