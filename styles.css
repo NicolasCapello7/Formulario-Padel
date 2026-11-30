@@ -186,6 +186,17 @@ input:focus { outline: 2px solid var(--blue-light); border-color: transparent; }
   background: var(--panel-2);
 }
 .upload-box.has-file { border-color: var(--blue); border-style: solid; padding: 12px; }
+.upload-box.dragover { border-color: var(--blue-light); border-style: solid; background: var(--blue-soft); }
+.drop-overlay {
+  display: none; position: fixed; inset: 0; z-index: 50; pointer-events: none;
+  background: rgba(10, 20, 50, 0.55); align-items: center; justify-content: center; padding: 16px;
+}
+.drop-overlay.show { display: flex; }
+.drop-overlay-box {
+  background: var(--panel-2); border: 2px dashed var(--blue-light); border-radius: 16px;
+  padding: 28px 32px; text-align: center; font-weight: 800; font-size: 16px; color: var(--blue-light);
+}
+.drop-overlay-box .icon { font-size: 34px; margin-bottom: 8px; }
 .upload-box .icon { font-size: 30px; margin-bottom: 6px; }
 .upload-box .label { font-size: 13.5px; font-weight: 700; color: var(--blue-light); }
 .upload-box .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
