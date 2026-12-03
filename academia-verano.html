@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TREINA PADEL — Academia Enero y Febrero</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="stripes"></div>
+  <div class="header">
+    <div class="brand">TREINA</div>
+    <div class="brand-sub">PADEL</div>
+    <p>Academia · Enero y Febrero</p>
+  </div>
+
+  <div class="wrap">
+    <div class="card">
+      <div id="contenido">
+        <p class="intro" id="intro"></p>
+
+        <!-- Solo con el link general (sin el link personal del chico/a) -->
+        <div id="datos">
+          <label class="field-label" for="nombre">Nombre y Apellido del Niño/a</label>
+          <input type="text" id="nombre" placeholder="Ej: Martina Pérez" />
+
+          <label class="field-label" for="padre">Nombre y Apellido de Padre/Madre</label>
+          <input type="text" id="padre" placeholder="Ej: Laura Pérez" autocomplete="name" />
+
+          <label class="field-label" for="celular">Celular (WhatsApp)</label>
+          <input type="tel" id="celular" placeholder="Ej: 11 2233 4455" autocomplete="tel" />
+          <p class="hint">Con tu código de área, sin 0 ni 15.</p>
+        </div>
+
+        <label class="field-label">¿Va a continuar en la academia en Enero y Febrero?</label>
+        <div class="opts" id="continua"></div>
+
+        <div id="bloqueHorarios" style="display: none;">
+          <label class="field-label">¿Qué días y horarios podría? Podés marcar varios</label>
+          <div id="horarios"></div>
+          <div class="summary" id="resumen">Todavía no marcaste ningún horario.</div>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <button class="btn btn-primary" id="enviar">Enviar respuesta</button>
+      </div>
+
+      <div class="done" id="done">
+        <div class="big">✅</div>
+        <p id="done-text">¡Listo! Recibimos tu respuesta.</p>
+      </div>
+    </div>
+
+    <p class="footer">TREINA PADEL · Administración de clases</p>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    // Teléfono y credenciales de Supabase salen de config.js (un solo
+    // lugar para rotarlos en vez de repetirlos en cada formulario).
+    var TELEFONO_PROFE = window.APP_CONFIG.TELEFONO_PROFE;
+    var SUPA_URL = window.APP_CONFIG.SUPA_URL;
+    var SUPA_KEY = window.APP_CONFIG.SUPA_KEY;
+
+    // OJO: los "id" tienen que coincidir con VERANO_HORARIOS del CRM
+    // (Padel-Treina/src/academiaVerano.js).
+    var DIAS = [
+      { dia: "Lunes", horas: [
+        { id: "Lunes_17:00", texto: "17hs (8 a 10 años)" },
+        { id: "Lunes_17:45", texto: "17:45hs (+11 años)" }
+      ] },
+      { dia: "Miércoles", horas: [
+        { id: "Miércoles_18:30", texto: "18:30hs (+11 años)" },
+        { id: "Miércoles_19:15", texto: "19:15hs (+11 años)" }
+      ] },
+      { dia: "Sábado", horas: [
+        { id: "Sábado_11:00", texto: "11hs (menores de 8 años)" },
+        { id: "Sábado_12:00", texto: "12hs (+7 años)" },
+        { id: "Sábado_13:00", texto: "13hs (+11 años)" },
+        { id: "Sábado_14:00", texto: "14hs (+11 años)" },
+        { id: "Sábado_15:00", texto: "15hs (+12 años)" }
+      ] }
+    ];
+
+    // Link personal que se manda desde el CRM: ?id=<id del chico/a>&n=<nombre>.
+    // Sin esos datos es el link general y se piden los datos a mano.
+    var params = new URLSearchParams(window.location.search);
+    var alumnoId = params.get("id") || "";
+    var alumnoNombre = (params.get("n") || "").trim();
+    var esPersonal = !!(alumnoId && alumnoNombre);
+
+    // Se arma con nodos de texto (no innerHTML) porque el nombre viene crudo
+    // de la URL (evita que un link armado a mano ejecute HTML/script).
+    var intro = document.getElementById("intro");
+    if (esPersonal) {
+      document.getElementById("datos").style.display = "none";
+      intro.appendChild(document.createTextNode("¡Hola! Queremos saber si "));
+      var fuerte = document.createElement("strong");
+      fuerte.textContent = alumnoNombre;
+      intro.appendChild(fuerte);
+      intro.appendChild(document.createTextNode(" va a continuar con las clases de academia durante Enero y Febrero."));
+    } else {
+      intro.textContent = "¡Hola! Queremos saber si va a continuar con las clases de academia durante Enero y Febrero. Si tenés más de un hijo/a, completá un formulario por cada uno.";
+    }
+
+    var continua = null; // true / false
+    var contContinua = document.getElementById("continua");
+    [{ valor: true, texto: "Sí, va a continuar" }, { valor: false, texto: "No va a continuar en Enero y Febrero" }].forEach(function (op) {
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "opt-chip";
+      chip.textContent = op.texto;
+      chip.onclick = function () {
+        continua = op.valor;
+        Array.prototype.forEach.call(contContinua.children, function (c) { c.classList.remove("on"); });
+        chip.classList.add("on");
+        document.getElementById("bloqueHorarios").style.display = continua ? "block" : "none";
+        limpiarError();
+      };
+      contContinua.appendChild(chip);
+    });
+
+    var elegidos = {}; // id → true
+    var contHorarios = document.getElementById("horarios");
+    DIAS.forEach(function (d) {
+      var bloque = document.createElement("div");
+      bloque.className = "day-block";
+      var titulo = document.createElement("div");
+      titulo.className = "day-name";
+      titulo.textContent = d.dia;
+      var chips = document.createElement("div");
+      chips.className = "hours";
+      d.horas.forEach(function (h) {
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "hour-chip";
+        chip.textContent = h.texto;
+        chip.onclick = function () {
+          if (elegidos[h.id]) delete elegidos[h.id]; else elegidos[h.id] = true;
+          chip.classList.toggle("on", !!elegidos[h.id]);
+          actualizar();
+          limpiarError();
+        };
+        chips.appendChild(chip);
+      });
+      bloque.appendChild(titulo);
+      bloque.appendChild(chips);
+      contHorarios.appendChild(bloque);
+    });
+
+    function horariosElegidos() {
+      var out = [];
+      DIAS.forEach(function (d) {
+        d.horas.forEach(function (h) { if (elegidos[h.id]) out.push({ id: h.id, dia: d.dia, texto: h.texto }); });
+      });
+      return out;
+    }
+
+    function actualizar() {
+      var sel = horariosElegidos();
+      var resumen = document.getElementById("resumen");
+      resumen.textContent = sel.length === 0
+        ? "Todavía no marcaste ningún horario."
+        : "Marcaste: " + sel.map(function (h) { return h.dia + " " + h.texto.split(" ")[0]; }).join(", ");
+    }
+
+    function mostrarError(msg) {
+      var e = document.getElementById("error");
+      e.textContent = msg;
+      e.className = "error show";
+    }
+    function limpiarError() {
+      document.getElementById("error").className = "error";
+    }
+    function mostrarListo(texto) {
+      document.getElementById("contenido").style.display = "none";
+      document.getElementById("done-text").textContent = texto;
+      document.getElementById("done").className = "done show";
+    }
+
+    function armarDatos() {
+      limpiarError();
+      var nombre = esPersonal ? alumnoNombre : document.getElementById("nombre").value.trim();
+      var padre = esPersonal ? "" : document.getElementById("padre").value.trim();
+      var celular = esPersonal ? "" : document.getElementById("celular").value.trim();
+      if (!nombre) { mostrarError("Poné el nombre y apellido del chico o la chica."); return null; }
+      if (!esPersonal && !padre) { mostrarError("Poné el nombre y apellido del padre o la madre."); return null; }
+      if (!esPersonal && !celular) { mostrarError("Poné el número de celular."); return null; }
+      if (continua === null) { mostrarError("Contanos si va a continuar o no."); return null; }
+      var sel = continua ? horariosElegidos() : [];
+      if (continua && sel.length === 0) { mostrarError("Marcá al menos un día y horario que pueda."); return null; }
+      return { nombre: nombre, padre: padre, celular: celular, continua: continua, horarios: sel };
+    }
+
+    function mostrarErrorEnvio(datos) {
+      var texto = "Hola! Respuesta de academia Enero-Febrero de " + datos.nombre + ": "
+        + (datos.continua
+          ? "SI continúa. Horarios posibles: " + datos.horarios.map(function (h) { return h.dia + " " + h.texto; }).join(", ")
+          : "NO continúa.");
+      var e = document.getElementById("error");
+      e.textContent = "No se pudo enviar. Revisá tu conexión y probá de nuevo, o respondenos por WhatsApp. ";
+      var a = document.createElement("a");
+      var hayTelefono = TELEFONO_PROFE && TELEFONO_PROFE !== "5491100000000";
+      a.href = "https://wa.me/" + (hayTelefono ? TELEFONO_PROFE : "") + "?text=" + encodeURIComponent(texto);
+      a.target = "_blank";
+      a.textContent = "Abrir WhatsApp";
+      e.appendChild(a);
+      e.className = "error show";
+    }
+
+    document.getElementById("enviar").onclick = function () {
+      var datos = armarDatos();
+      if (!datos) return;
+      var boton = document.getElementById("enviar");
+      boton.disabled = true;
+      boton.textContent = "Enviando…";
+      // Viaja por la misma tabla que las inscripciones; el CRM la separa por "seccion".
+      fetch(SUPA_URL + "/rest/v1/inscripciones", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPA_KEY,
+          "Authorization": "Bearer " + SUPA_KEY,
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({
+          seccion: "Academia Verano",
+          nombre: datos.nombre,
+          padre: datos.padre,
+          celular: datos.celular,
+          experiencia: datos.continua ? "Continúa" : "No continúa",
+          disponibilidad: {
+            alumnoId: esPersonal ? alumnoId : "",
+            continua: datos.continua,
+            horarios: datos.horarios.map(function (h) { return h.id; })
+          }
+        })
+      }).then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        mostrarListo(datos.continua
+          ? "¡Listo! Recibimos los horarios que puede " + datos.nombre + ". Te confirmamos el horario más adelante."
+          : "¡Listo! Registramos que " + datos.nombre + " no continúa en Enero y Febrero. ¡Gracias por avisarnos!");
+      }).catch(function () {
+        mostrarErrorEnvio(datos);
+      }).finally(function () {
+        boton.disabled = false;
+        boton.textContent = "Enviar respuesta";
+      });
+    };
+  </script>
+</body>
+</html>

@@ -4,6 +4,7 @@ Formularios públicos para anotarse en las listas de espera del club:
 
 - [index.html](index.html) — clases de pádel (adultos)
 - [academia.html](academia.html) — academia de chicos
+- [academia-verano.html](academia-verano.html) — consulta a los padres: ¿continúa en Enero y Febrero y en qué horarios? Link personal desde el CRM (`?id=...&n=...`) o link general; las respuestas se ven en Alumnos · Academia → Enero–Febrero
 - [abono.html](abono.html) — abonos
 - [torneo.html](torneo.html) — inscripción de equipos al torneo (llega al CRM en Torneos → Inscripciones, con aviso en la campanita). Sin parámetros es el de Damas D8/9 (D8 Octubre); `torneo.html?t=c7` es el de Caballeros C7 (C7 Noviembre) y manda `torneo` a la base — requiere la columna del `supabase.sql` del CRM
 - [comprobante.html](comprobante.html) — subir foto de comprobante de pago (link personal por alumno, `?id=...&n=...`)
