@@ -9,8 +9,7 @@
 <body>
   <div class="stripes"></div>
   <div class="header">
-    <div class="brand">TREINA</div>
-    <div class="brand-sub">PADEL</div>
+    <div class="logo"><img src="logo-treina.webp" alt="TREINA — Más que entrenamiento." width="2000" height="1125" /></div>
     <p>Academia · Enero y Febrero</p>
   </div>
 
@@ -71,8 +70,8 @@
         { id: "Lunes_17:45", texto: "17:45hs (+11 años)" }
       ] },
       { dia: "Miércoles", horas: [
-        { id: "Miércoles_18:30", texto: "18:30hs (+11 años)" },
-        { id: "Miércoles_19:15", texto: "19:15hs (+11 años)" }
+        { id: "Miércoles_18:30", texto: "18:30hs (+12 años)" },
+        { id: "Miércoles_19:15", texto: "19:15hs (+12 años)" }
       ] },
       { dia: "Sábado", horas: [
         { id: "Sábado_11:00", texto: "11hs (menores de 8 años)" },
@@ -90,18 +89,21 @@
     var alumnoNombre = (params.get("n") || "").trim();
     var esPersonal = !!(alumnoId && alumnoNombre);
 
-    // Se arma con nodos de texto (no innerHTML) porque el nombre viene crudo
-    // de la URL (evita que un link armado a mano ejecute HTML/script).
     var intro = document.getElementById("intro");
+    intro.textContent = "¡Hola! Cómo estás? Queremos saber si tu hijo/a va a continuar con las clases de academia durante Enero y Febrero. Si tenés más de un hijo/a, completá un formulario por cada uno por favor ☺️.";
     if (esPersonal) {
+      // el link personal no pide datos: se muestra de quién es el formulario.
+      // Con nodos de texto (no innerHTML) porque el nombre viene crudo de la URL
+      // (evita que un link armado a mano ejecute HTML/script).
       document.getElementById("datos").style.display = "none";
-      intro.appendChild(document.createTextNode("¡Hola! Queremos saber si "));
+      var quien = document.createElement("span");
+      quien.style.display = "block";
+      quien.style.marginTop = "8px";
+      quien.appendChild(document.createTextNode("Alumno/a: "));
       var fuerte = document.createElement("strong");
       fuerte.textContent = alumnoNombre;
-      intro.appendChild(fuerte);
-      intro.appendChild(document.createTextNode(" va a continuar con las clases de academia durante Enero y Febrero."));
-    } else {
-      intro.textContent = "¡Hola! Queremos saber si va a continuar con las clases de academia durante Enero y Febrero. Si tenés más de un hijo/a, completá un formulario por cada uno.";
+      quien.appendChild(fuerte);
+      intro.appendChild(quien);
     }
 
     var continua = null; // true / false
