@@ -35,10 +35,16 @@
         <div class="opts" id="continua"></div>
 
         <div id="bloqueHorarios" style="display: none;">
+          <label class="field-label">¿En qué período vendría? Podés marcar varios</label>
+          <div id="periodos"></div>
+
           <label class="field-label">¿Qué días y horarios podría? Podés marcar varios</label>
           <div id="horarios"></div>
           <div class="summary" id="resumen">Todavía no marcaste ningún horario.</div>
         </div>
+
+        <label class="field-label" for="observaciones">Observaciones (opcional)</label>
+        <textarea id="observaciones" rows="3" maxlength="500" placeholder="Ej: en enero puede desde la segunda quincena"></textarea>
 
         <div class="error" id="error"></div>
 
@@ -82,6 +88,12 @@
       ] }
     ];
 
+    // Una fila por mes. OJO: los "id" tienen que coincidir con VERANO_PERIODOS del CRM.
+    var PERIODOS = [
+      [ { id: "ene-medio", texto: "1/2 Enero" }, { id: "ene-completo", texto: "Enero completo" } ],
+      [ { id: "feb-medio", texto: "1/2 Febrero" }, { id: "feb-completo", texto: "Febrero completo" } ]
+    ];
+
     // Link personal que se manda desde el CRM: ?id=<id del chico/a>&n=<nombre>.
     // Sin esos datos es el link general y se piden los datos a mano.
     var params = new URLSearchParams(window.location.search);
@@ -122,6 +134,39 @@
       };
       contContinua.appendChild(chip);
     });
+
+    var periodosElegidos = {}; // id → true
+    var contPeriodos = document.getElementById("periodos");
+    PERIODOS.forEach(function (mes) {
+      var fila = document.createElement("div");
+      fila.className = "hours day-block";
+      var chips = mes.map(function (p) {
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "hour-chip";
+        chip.textContent = p.texto;
+        fila.appendChild(chip);
+        return chip;
+      });
+      mes.forEach(function (p, i) {
+        chips[i].onclick = function () {
+          var marcar = !periodosElegidos[p.id];
+          // dentro de un mismo mes es medio O completo: marcar uno saca el otro
+          mes.forEach(function (otro, j) { delete periodosElegidos[otro.id]; chips[j].classList.remove("on"); });
+          if (marcar) { periodosElegidos[p.id] = true; chips[i].classList.add("on"); }
+          limpiarError();
+        };
+      });
+      contPeriodos.appendChild(fila);
+    });
+
+    function listaPeriodos() {
+      var out = [];
+      PERIODOS.forEach(function (mes) {
+        mes.forEach(function (p) { if (periodosElegidos[p.id]) out.push(p); });
+      });
+      return out;
+    }
 
     var elegidos = {}; // id → true
     var contHorarios = document.getElementById("horarios");
@@ -190,16 +235,21 @@
       if (!esPersonal && !padre) { mostrarError("Poné el nombre y apellido del padre o la madre."); return null; }
       if (!esPersonal && !celular) { mostrarError("Poné el número de celular."); return null; }
       if (continua === null) { mostrarError("Contanos si va a continuar o no."); return null; }
+      var periodos = continua ? listaPeriodos() : [];
+      if (continua && periodos.length === 0) { mostrarError("Marcá en qué período vendría."); return null; }
       var sel = continua ? horariosElegidos() : [];
       if (continua && sel.length === 0) { mostrarError("Marcá al menos un día y horario que pueda."); return null; }
-      return { nombre: nombre, padre: padre, celular: celular, continua: continua, horarios: sel };
+      var observaciones = document.getElementById("observaciones").value.trim();
+      return { nombre: nombre, padre: padre, celular: celular, continua: continua, periodos: periodos, horarios: sel, observaciones: observaciones };
     }
 
     function mostrarErrorEnvio(datos) {
       var texto = "Hola! Respuesta de academia Enero-Febrero de " + datos.nombre + ": "
         + (datos.continua
-          ? "SI continúa. Horarios posibles: " + datos.horarios.map(function (h) { return h.dia + " " + h.texto; }).join(", ")
-          : "NO continúa.");
+          ? "SI continúa. Período: " + datos.periodos.map(function (p) { return p.texto; }).join(", ")
+            + ". Horarios posibles: " + datos.horarios.map(function (h) { return h.dia + " " + h.texto; }).join(", ")
+          : "NO continúa.")
+        + (datos.observaciones ? " Observaciones: " + datos.observaciones : "");
       var e = document.getElementById("error");
       e.textContent = "No se pudo enviar. Revisá tu conexión y probá de nuevo, o respondenos por WhatsApp. ";
       var a = document.createElement("a");
@@ -235,7 +285,9 @@
           disponibilidad: {
             alumnoId: esPersonal ? alumnoId : "",
             continua: datos.continua,
-            horarios: datos.horarios.map(function (h) { return h.id; })
+            periodos: datos.periodos.map(function (p) { return p.id; }),
+            horarios: datos.horarios.map(function (h) { return h.id; }),
+            observaciones: datos.observaciones
           }
         })
       }).then(function (res) {
