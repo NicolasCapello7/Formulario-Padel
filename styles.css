@@ -39,9 +39,10 @@ body {
   padding: 30px 18px 22px;
   text-align: center;
 }
-/* Logo (logo-treina.webp, blanco sobre transparente). La imagen trae mucho
-   margen vacío: la caja lo recorta (el dibujo ocupa 1876×509 de 2000×1125). */
-.header .logo { width: min(300px, 85%); margin: 0 auto; aspect-ratio: 1876 / 509; overflow: hidden; }
+/* Logo (logo-treina.webp, blanco sobre transparente). La imagen trae margen
+   vacío y la frase "Más que entrenamiento." abajo: la caja recorta todo eso y
+   deja solo la palabra TREINA (1876×334 de 2000×1125, desde x=62, y=308). */
+.header .logo { width: min(230px, 68%); margin: 0 auto; aspect-ratio: 1876 / 334; overflow: hidden; }
 .header .logo img { display: block; width: 106.61%; height: auto; margin: -16.42% 0 0 -3.31%; }
 .header p {
   font-size: 12px; color: var(--muted);
